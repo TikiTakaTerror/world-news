@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@theme {
+  /* ─── Color Palette ──────────────────────────────────────────────── */
+  --color-bg-primary: #0a0e17;
+  --color-bg-secondary: #111827;
+  --color-bg-tertiary: #1a2332;
+  --color-bg-card: #161f2e;
+  --color-bg-hover: #1e293b;
+  --color-bg-overlay: rgba(0, 0, 0, 0.6);
+
+  --color-border-primary: #1e293b;
+  --color-border-secondary: #334155;
+  --color-border-accent: #3b82f6;
+
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-text-accent: #60a5fa;
+
+  /* Conflict Intensity Colors */
+  --color-intensity-low: #22c55e;
+  --color-intensity-medium: #f59e0b;
+  --color-intensity-high: #ef4444;
+
+  /* Status Colors */
+  --color-status-active: #ef4444;
+  --color-status-frozen: #60a5fa;
+  --color-status-post: #22c55e;
+  --color-status-historical: #6b7280;
+
+  /* Certainty Badge Colors */
+  --color-certainty-official: #22c55e;
+  --color-certainty-estimate: #f59e0b;
+  --color-certainty-disputed: #ef4444;
+  --color-certainty-unknown: #6b7280;
+
+  /* Article Type Colors */
+  --color-type-reporting: #3b82f6;
+  --color-type-analysis: #8b5cf6;
+  --color-type-opinion: #f59e0b;
+  --color-type-statement: #10b981;
+  --color-type-research: #06b6d4;
+
+  /* ─── Fonts ──────────────────────────────────────────────────────── */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* ─── Animation ──────────────────────────────────────────────────── */
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-slide-in: slide-in 0.3s ease-out;
+  --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* ─── Base Styles ──────────────────────────────────────────────────── */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── Scrollbar ────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-secondary);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* ─── Leaflet Overrides ────────────────────────────────────────────── */
+
+.leaflet-container {
+  background-color: var(--color-bg-primary) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--color-bg-card) !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-primary) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5) !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--color-bg-card) !important;
+  border: 1px solid var(--color-border-primary) !important;
+}
+
+.leaflet-popup-close-button {
+  color: var(--color-text-secondary) !important;
+}
+
+.leaflet-control-zoom a {
+  background: var(--color-bg-card) !important;
+  color: var(--color-text-primary) !important;
+  border-color: var(--color-border-primary) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--color-bg-hover) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(10, 14, 23, 0.8) !important;
+  color: var(--color-text-muted) !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-text-accent) !important;
+}
+
+/* ─── Glass Effect ─────────────────────────────────────────────────── */
+
+.glass {
+  background: rgba(22, 31, 46, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border-primary);
+}
+
+/* ─── Custom Marker Styles ─────────────────────────────────────────── */
+
+.conflict-marker {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.conflict-marker:hover {
+  transform: scale(1.2);
+}
+
+.conflict-marker-pulse {
+  animation: pulse-glow 2s ease-in-out infinite;
+}

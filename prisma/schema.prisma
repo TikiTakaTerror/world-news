@@ -1,0 +1,291 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────
+
+enum ConflictIntensity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ConflictStatus {
+  ACTIVE
+  FROZEN
+  POST_CONFLICT
+  HISTORICAL
+}
+
+enum ConflictType {
+  INTERSTATE
+  INTRASTATE
+  NON_STATE
+  ONE_SIDED
+  MIXED
+}
+
+enum ArticleType {
+  REPORTING
+  ANALYSIS
+  OPINION
+  OFFICIAL_STATEMENT
+  RESEARCH_DATASET
+}
+
+enum CertaintyLabel {
+  OFFICIAL
+  RESEARCH_ESTIMATE
+  DISPUTED
+  UNKNOWN
+}
+
+// ─── Countries ───────────────────────────────────────────────────────
+
+model Country {
+  id        String   @id @default(cuid())
+  name      String
+  iso2      String   @unique
+  iso3      String   @unique
+  region    String
+  subRegion String?  @map("sub_region")
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  conflictLinks  ConflictCountryLink[]
+  countryMetrics CountryMetric[]
+  militaryMetrics MilitaryMetric[]
+
+  @@map("countries")
+}
+
+// ─── Conflicts ───────────────────────────────────────────────────────
+
+model Conflict {
+  id          String            @id @default(cuid())
+  name        String
+  description String?           @db.Text
+  type        ConflictType      @default(MIXED)
+  status      ConflictStatus    @default(ACTIVE)
+  intensity   ConflictIntensity @default(MEDIUM)
+  startDate   DateTime?         @map("start_date")
+  endDate     DateTime?         @map("end_date")
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  countryLinks   ConflictCountryLink[]
+  events         ConflictEvent[]
+  articleLinks   ArticleConflictLink[]
+
+  @@map("conflicts")
+}
+
+model ConflictCountryLink {
+  id         String   @id @default(cuid())
+  conflictId String   @map("conflict_id")
+  countryId  String   @map("country_id")
+  role       String?  // e.g. "primary", "involved", "affected"
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  conflict Conflict @relation(fields: [conflictId], references: [id], onDelete: Cascade)
+  country  Country  @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@unique([conflictId, countryId])
+  @@map("conflict_country_links")
+}
+
+// ─── Conflict Events ─────────────────────────────────────────────────
+
+model ConflictEvent {
+  id          String         @id @default(cuid())
+  conflictId  String         @map("conflict_id")
+  title       String
+  description String?        @db.Text
+  eventDate   DateTime       @map("event_date")
+  location    String?
+  latitude    Float?
+  longitude   Float?
+  casualties  Int?
+  source      String?
+  sourceUrl   String?        @map("source_url")
+  certainty   CertaintyLabel @default(UNKNOWN)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  conflict Conflict @relation(fields: [conflictId], references: [id], onDelete: Cascade)
+
+  @@index([conflictId])
+  @@index([eventDate])
+  @@map("conflict_events")
+}
+
+// ─── News Sources ────────────────────────────────────────────────────
+
+model NewsSource {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  slug         String   @unique
+  country      String?
+  url          String
+  rssUrl       String?  @map("rss_url")
+  logoUrl      String?  @map("logo_url")
+  isEnabled    Boolean  @default(true) @map("is_enabled")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  articles NewsArticle[]
+
+  @@map("news_sources")
+}
+
+// ─── News Articles ───────────────────────────────────────────────────
+
+model NewsArticle {
+  id              String      @id @default(cuid())
+  sourceId        String      @map("source_id")
+  externalId      String?     @map("external_id")
+  title           String
+  summary         String?     @db.Text
+  url             String
+  imageUrl        String?     @map("image_url")
+  articleType     ArticleType @default(REPORTING) @map("article_type")
+  publishedAt     DateTime?   @map("published_at")
+  sourceCountry   String?     @map("source_country")
+  confidenceScore Float?      @map("confidence_score")
+  rawPayload      String?     @db.Text @map("raw_payload")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  source        NewsSource           @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  conflictLinks ArticleConflictLink[]
+
+  @@unique([sourceId, externalId])
+  @@index([publishedAt])
+  @@map("news_articles")
+}
+
+model ArticleConflictLink {
+  id         String   @id @default(cuid())
+  articleId  String   @map("article_id")
+  conflictId String   @map("conflict_id")
+  relevance  Float?   // 0-1 relevance score
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  article  NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  conflict Conflict    @relation(fields: [conflictId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, conflictId])
+  @@map("article_conflict_links")
+}
+
+// ─── Country Metrics ─────────────────────────────────────────────────
+
+model CountryMetric {
+  id          String         @id @default(cuid())
+  countryId   String         @map("country_id")
+  metricName  String         @map("metric_name")  // e.g. "population", "gdp", "inflation"
+  value       Float
+  unit        String         // e.g. "people", "USD", "%"
+  year        Int?
+  date        DateTime?
+  source      String         // e.g. "World Bank"
+  sourceUrl   String?        @map("source_url")
+  certainty   CertaintyLabel @default(OFFICIAL)
+  lastUpdated DateTime?      @map("last_updated")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@index([countryId, metricName])
+  @@map("country_metrics")
+}
+
+// ─── Military Metrics ────────────────────────────────────────────────
+
+model MilitaryMetric {
+  id              String         @id @default(cuid())
+  countryId       String         @map("country_id")
+  metricName      String         @map("metric_name")  // e.g. "active_personnel", "military_expenditure"
+  value           Float
+  unit            String
+  year            Int?
+  date            DateTime?
+  source          String
+  sourceUrl       String?        @map("source_url")
+  certainty       CertaintyLabel @default(RESEARCH_ESTIMATE)
+  methodologyNote String?        @db.Text @map("methodology_note")
+  lastUpdated     DateTime?      @map("last_updated")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@index([countryId, metricName])
+  @@map("military_metrics")
+}
+
+// ─── Source Snapshots (raw payloads for traceability) ─────────────────
+
+model SourceSnapshot {
+  id         String   @id @default(cuid())
+  source     String
+  endpoint   String?
+  payload    String   @db.Text
+  fetchedAt  DateTime @default(now()) @map("fetched_at")
+  jobId      String?  @map("job_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  job IngestionJob? @relation(fields: [jobId], references: [id])
+
+  @@index([source])
+  @@index([fetchedAt])
+  @@map("source_snapshots")
+}
+
+// ─── Ingestion Jobs ──────────────────────────────────────────────────
+
+model IngestionJob {
+  id          String    @id @default(cuid())
+  source      String
+  status      String    @default("pending") // pending, running, completed, failed
+  startedAt   DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  itemsFound  Int?      @map("items_found")
+  itemsStored Int?      @map("items_stored")
+  errorMsg    String?   @db.Text @map("error_msg")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  snapshots SourceSnapshot[]
+  logs      IngestionLog[]
+
+  @@index([source])
+  @@index([status])
+  @@map("ingestion_jobs")
+}
+
+// ─── Ingestion Logs ──────────────────────────────────────────────────
+
+model IngestionLog {
+  id        String   @id @default(cuid())
+  jobId     String   @map("job_id")
+  level     String   @default("info") // info, warn, error
+  message   String   @db.Text
+  metadata  String?  @db.Text // JSON metadata
+  createdAt DateTime @default(now()) @map("created_at")
+
+  job IngestionJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("ingestion_logs")
+}
